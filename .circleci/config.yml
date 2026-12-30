@@ -5,7 +5,7 @@ version: 2.1
 #   checks       default, every push/PR   secret scan + tests (no context, no secrets)
 #   gee-monitor  schedule, daily          Earth Engine processing -> GCS vector/raster exports
 #                (add satellite=landsat|sentinel2|planet to run just one)
-#   ingest       schedule, Wednesdays     prepare -> APPROVAL -> commit layer -> archive sources
+#   ingest       schedule, Tuesdays       prepare -> APPROVAL -> commit layer -> archive sources
 #   auth-check   manual                   verify keyless access to Earth Engine and the bucket
 #
 # The two schedules (and manual runs) are set up in the CircleCI UI; see README.

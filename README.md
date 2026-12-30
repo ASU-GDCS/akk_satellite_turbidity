@@ -8,7 +8,7 @@ On a schedule:
 1. **Daily: `gee-monitor`.** Google Earth Engine compares new Landsat 8/9, Sentinel-2 and
    PlanetScope imagery with 2023 baselines, outlines likely turbidity events, and exports
    per-day vector and raster files to `gs://akoakoa-turbidity/<satellite>/<YYYY>/`.
-2. **Wednesday: `ingest`.** The new vector files are collected, unioned per satellite and
+2. **Tuesday: `ingest`.** The new vector files are collected, unioned per satellite and
    date, and filtered by size. You review them on a map, and after you approve they're
    appended to [`data/turbidity_outlines.geojson`](data/turbidity_outlines.geojson). ArcGIS
    Online (AGOL) reads that file straight from GitHub. The source files are then gzipped
@@ -27,7 +27,7 @@ flowchart LR
   L & S & P -- compute --> EE
   EE -- export vector/raster --> B[(gs://akoakoa-turbidity<br/>landsat/ sentinel2/ planet/)]
   L & S & P -- per-day marker --> ST[(…/state/)]
-  subgraph Wed["Wednesday · ingest"]
+  subgraph Tue["Tuesday · ingest"]
     PR[prepare-outlines] --> H{{hold-for-review<br/>approval}} --> PU[publish-outlines] --> AR[archive-ingested]
   end
   B -- un-archived vectors --> PR
@@ -89,7 +89,7 @@ which `parallelism` spreads across machines (Planet uses 2).
 - **Export failures.** A failed export fails the day, and the day is retried. The old
   code printed export failures and marked the day as done anyway.
 
-### `ingest` (Wednesdays)
+### `ingest` (Tuesdays)
 
 1. **`prepare-outlines`**
    - Lists every `<sat>/<YYYY>/vector/<date>.geojson` that is still in
@@ -156,7 +156,7 @@ values: CircleCI does not expand `${VAR}` inside context values.
 | `GCP_WIF_PROVIDER` | no | `projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/circleci/providers/circleci-akk` |
 | `CIRCLECI_OIDC_AUDIENCE` | no | Your CircleCI **organization ID**, used as the token audience. |
 | `GEE_SERVICE_ACCOUNT` | no | Service account the daily `gee-monitor` jobs act as. It runs Earth Engine and writes exports and state markers. |
-| `INGEST_SERVICE_ACCOUNT` | no | Service account the Wednesday jobs act as. It reads, writes and deletes objects in the bucket. |
+| `INGEST_SERVICE_ACCOUNT` | no | Service account the Tuesday jobs act as. It reads, writes and deletes objects in the bucket. |
 
 Two more credentials are stored in the CircleCI project settings: the **GitHub deploy key**
 (write access to this repository only) and, for alerts, `SLACK_WEBHOOK_URL`.
@@ -284,7 +284,7 @@ Earth Engine access in the project. Only the way the jobs authenticate as it cha
    | Name | Repeats | Time (UTC) | Branch | Pipeline parameter | Attribution |
    |---|---|---|---|---|---|
    | `gee-monitor-daily` | every day | 13:00 (03:00 HST) | `main` | `run` = `gee-monitor` | Scheduling system |
-   | `ingest-weekly` | Wednesday | 18:00 (08:00 HST) | `main` | `run` = `ingest` | Scheduling system |
+   | `ingest-weekly` | Tuesday | 20:00 (10:00 HST) | `main` | `run` = `ingest` | Scheduling system |
 
    For the parameter, click **Add parameter** or **Populate from config**. The name is `run`,
    the value is exactly `gee-monitor` or `ingest`, and without it the schedule would only run
@@ -307,7 +307,7 @@ https://raw.githubusercontent.com/ASU-GDCS/akk_satellite_turbidity/main/data/tur
 ```
 
 In AGOL, go to **Content → New item → URL**, paste the URL, and choose type **GeoJSON**.
-Map Viewer reads the file live, so new outlines appear after the Wednesday approval.
+Map Viewer reads the file live, so new outlines appear after the Tuesday approval.
 GitHub's cache delays this by up to about 5 minutes.
 
 If you need a *hosted* feature layer instead, for heavier symbology or queries, you have
@@ -354,7 +354,7 @@ Do these steps in order so that no day is processed twice or skipped.
 - A day that keeps failing for longer than `lookback_days` (30) is dropped from the
   schedule. Fix it and run it by hand (see [Common tasks](#common-tasks)).
 
-**On Wednesday,** open the `ingest` workflow:
+**On Tuesday,** open the `ingest` workflow:
 1. Go to `prepare-outlines` → **Artifacts** → `review/map.html`. New outlines are
    coloured by satellite, recent layer outlines are grey, and the side list zooms to
    each date. `review/summary.md` has the table, and the same text is in the job log.
