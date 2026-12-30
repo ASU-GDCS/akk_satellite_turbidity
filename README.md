@@ -15,8 +15,8 @@ On a schedule:
    into an archive prefix in the bucket.
 
 Both run on CircleCI. **This repository contains no credentials.** Google access is
-keyless (OIDC + Workload Identity Federation), and the only secret, the Planet API key,
-lives in a restricted CircleCI context.
+keyless (OIDC + Workload Identity Federation). The Planet API key lives in a restricted
+CircleCI context, and the optional Slack webhook URL in the CircleCI project settings.
 
 ```mermaid
 flowchart LR
@@ -126,6 +126,7 @@ on 02-14, after the 02-05 ingest. The first ingest run offers those as **backfil
 ci/gcp_wif_login.sh            writes the keyless Google credential config for a job
 ci/oidc_token.sh               hands google-auth a fresh CircleCI OIDC token
 ci/push_layer.sh               commits the approved layer with the deploy key
+ci/notify_slack.sh             posts ingest alerts to Slack
 config/pipeline.toml           non-secret settings: bucket, prefixes, assets, lags, cut-over dates
 config/exclusions.txt          satellite/date outlines never to publish
 config/*.geojson               ROI / AOI geometries
@@ -157,8 +158,8 @@ values: CircleCI does not expand `${VAR}` inside context values.
 | `GEE_SERVICE_ACCOUNT` | no | Service account the daily `gee-monitor` jobs act as. It runs Earth Engine and writes exports and state markers. |
 | `INGEST_SERVICE_ACCOUNT` | no | Service account the Wednesday jobs act as. It reads, writes and deletes objects in the bucket. |
 
-The only other credential is the **GitHub deploy key** (write access to this repository
-only). Its private half is stored in CircleCI's project SSH keys.
+Two more credentials are stored in the CircleCI project settings: the **GitHub deploy key**
+(write access to this repository only) and, for alerts, `SLACK_WEBHOOK_URL`.
 
 There are no Google key files anywhere. CircleCI issues each job a short-lived OIDC
 token. Google STS exchanges it, and only if the token comes from **this CircleCI
@@ -291,6 +292,9 @@ Earth Engine access in the project. Only the way the jobs authenticate as it cha
 7. **Notifications:** in **User Settings → Notifications**, enable email for failed
    workflows and for workflows awaiting approval, if your plan offers it. CircleCI's
    failure emails replace the old `mail` alerts.
+   - **Slack** (optional): add `SLACK_WEBHOOK_URL`, a Slack incoming webhook URL, under
+     **Project Settings → Environment Variables**. The `ingest` jobs post to it when an update
+     is waiting for approval or a job fails. It is a secret, so keep it out of this repository.
 8. **Test access:** go to **Trigger Pipeline** on `main`, add the parameter
    `run` = `auth-check` and run it. Both steps must print `OK`.
 

@@ -145,6 +145,16 @@ jobs:
           paths:
             - build/ingest/manifest.json
             - build/ingest/turbidity_outlines.geojson
+      # Last step, because the approval itself cannot run commands
+      - run:
+          name: Tell Slack an update is waiting
+          command: |
+            count="$(jq -r '.new_features' build/ingest/manifest.json || echo '?')"
+            ci/notify_slack.sh "Turbidity ingest is waiting for approval (new outlines: ${count}):"
+      - run:
+          name: Tell Slack about the failure
+          when: on_fail
+          command: ci/notify_slack.sh "Turbidity ingest failed before approval:"
 
   publish-outlines:
     executor: python
@@ -158,6 +168,10 @@ jobs:
       - run:
           name: Commit reviewed layer to main
           command: ci/push_layer.sh
+      - run:
+          name: Tell Slack about the failure
+          when: on_fail
+          command: ci/notify_slack.sh "Approved turbidity outlines failed to publish:"
 
   archive-ingested:
     executor: python
@@ -171,6 +185,10 @@ jobs:
       - run:
           name: Gzip + move ingested source files to the archive prefix
           command: uv run akk-ingest archive --out build/ingest
+      - run:
+          name: Tell Slack about the failure
+          when: on_fail
+          command: ci/notify_slack.sh "Turbidity outlines were published, but archiving the source files failed (safe to rerun):"
 
 workflows:
   checks:
